@@ -1,0 +1,1679 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Eventflow | Live Event Check-In Platform</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- Chart.js for analytics graph -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- html5-qrcode for QR code scanning -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+
+  <style>
+    /* ===== Global Styles ===== */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background-color: #f4f5f7;
+      color: #1f2933;
+      line-height: 1.6;
+    }
+
+    a {
+      text-decoration: none;
+      color: inherit;
+      cursor: pointer;
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 1.5rem;
+    }
+
+    /* ===== Header & Navigation ===== */
+    header {
+      background-color: #ffffff;
+      border-bottom: 1px solid #e5e7eb;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+    }
+
+    .navbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.75rem 1.5rem;
+      gap: 1rem;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .logo-wrap {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 30% 20%, #4ade80, #2563eb);
+      box-shadow: 0 4px 10px rgba(37, 99, 235, 0.4);
+    }
+
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .brand-name {
+      font-weight: 800;
+      font-size: 1.15rem;
+      letter-spacing: 0.04em;
+      color: #0f172a;
+      text-transform: uppercase;
+    }
+
+    .brand-tagline {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.13em;
+      color: #6b7280;
+    }
+
+    .nav-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+
+    .nav-links a {
+      font-size: 0.9rem;
+      padding: 0.4rem 0.85rem;
+      border-radius: 999px;
+      color: #4b5563;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .nav-links a:hover,
+    .nav-links a.active {
+      background-color: #2563eb;
+      color: #ffffff;
+    }
+
+    /* ===== Footer ===== */
+    footer {
+      margin-top: 3rem;
+      background-color: #111827;
+      color: #e5e7eb;
+      text-align: center;
+      padding: 1.5rem;
+      font-size: 0.9rem;
+    }
+
+    /* ===== Buttons ===== */
+    .btn {
+      display: inline-block;
+      padding: 0.7rem 1.4rem;
+      border-radius: 999px;
+      border: none;
+      cursor: pointer;
+      font-size: 0.95rem;
+      font-weight: 500;
+      transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.15s ease;
+    }
+
+    .btn-primary {
+      background-color: #2563eb;
+      color: #ffffff;
+      box-shadow: 0 4px 10px rgba(37, 99, 235, 0.25);
+    }
+
+    .btn-primary:hover {
+      background-color: #1d4ed8;
+      transform: translateY(-1px);
+      box-shadow: 0 6px 14px rgba(37, 99, 235, 0.32);
+    }
+
+    .btn-secondary {
+      background-color: #10b981;
+      color: #ffffff;
+      box-shadow: 0 4px 10px rgba(16, 185, 129, 0.25);
+    }
+
+    .btn-secondary:hover {
+      background-color: #059669;
+      transform: translateY(-1px);
+      box-shadow: 0 6px 14px rgba(16, 185, 129, 0.32);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      border: 1px solid #d1d5db;
+      color: #374151;
+      box-shadow: none;
+      padding: 0.35rem 0.8rem;
+      font-size: 0.8rem;
+    }
+
+    .btn-ghost:hover {
+      background-color: #e5e7eb;
+    }
+
+    /* ===== Layout / Sections ===== */
+    main {
+      min-height: calc(100vh - 150px);
+    }
+
+    .page-root {
+      display: none;
+      padding-top: 2rem;
+    }
+
+    .page-root.active-section {
+      display: block;
+    }
+
+    .page-title {
+      font-size: 1.7rem;
+      font-weight: 700;
+      margin: 0 0 0.75rem;
+      color: #111827;
+    }
+
+    .page-body {
+      font-size: 0.98rem;
+      color: #4b5563;
+      max-width: 750px;
+    }
+
+    .sub-section {
+      margin-top: 1.3rem;
+    }
+
+    .sub-section h3 {
+      font-size: 1.05rem;
+      font-weight: 600;
+      margin-bottom: 0.35rem;
+      color: #111827;
+    }
+
+    .sub-section p {
+      font-size: 0.95rem;
+      color: #4b5563;
+    }
+
+    /* ===== Hero ===== */
+    .hero {
+      padding: 3rem 0 2rem;
+    }
+
+    .hero-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.75rem;
+      padding: 0.25rem 0.7rem;
+      border-radius: 999px;
+      background-color: #e0f2fe;
+      color: #0369a1;
+      margin-bottom: 0.9rem;
+    }
+
+    .hero-title {
+      font-size: 2.2rem;
+      font-weight: 700;
+      margin-bottom: 1rem;
+      color: #111827;
+    }
+
+    .hero-subtitle {
+      max-width: 650px;
+      font-size: 1rem;
+      color: #4b5563;
+      margin-bottom: 1.7rem;
+    }
+
+    .hero-actions {
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .hero-meta {
+      margin-top: 2rem;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1.5rem;
+    }
+
+    .hero-meta-item {
+      font-size: 0.9rem;
+      color: #6b7280;
+    }
+
+    .hero-meta-item strong {
+      display: block;
+      font-size: 0.95rem;
+      color: #111827;
+      margin-bottom: 0.25rem;
+    }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 1.5rem;
+      margin-top: 2.5rem;
+    }
+
+    .card {
+      background-color: #ffffff;
+      border-radius: 0.75rem;
+      padding: 1.4rem;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+    }
+
+    .card-title {
+      font-weight: 600;
+      margin-bottom: 0.4rem;
+      color: #111827;
+    }
+
+    .card-body {
+      font-size: 0.95rem;
+      color: #4b5563;
+    }
+
+    /* ===== Forms ===== */
+    .form-shell {
+      margin-top: 2rem;
+      background-color: #ffffff;
+      padding: 1.8rem;
+      border-radius: 0.75rem;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+    }
+
+    .form-group {
+      margin-bottom: 1.1rem;
+    }
+
+    label {
+      display: block;
+      font-size: 0.9rem;
+      font-weight: 500;
+      margin-bottom: 0.3rem;
+      color: #374151;
+    }
+
+    input[type="text"],
+    input[type="email"],
+    input[type="password"],
+    input[type="file"],
+    textarea {
+      width: 100%;
+      padding: 0.65rem 0.7rem;
+      border-radius: 0.5rem;
+      border: 1px solid #d1d5db;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+      background-color: #f9fafb;
+    }
+
+    input[type="text"]:focus,
+    input[type="email"]:focus,
+    input[type="password"]:focus,
+    textarea:focus {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.3);
+      background-color: #ffffff;
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 120px;
+    }
+
+    /* ===== Status Messages ===== */
+    .status-message {
+      margin-top: 1rem;
+      font-weight: 500;
+      font-size: 0.9rem;
+    }
+
+    .status-success {
+      color: #047857;
+    }
+
+    .status-error {
+      color: #b91c1c;
+    }
+
+    .status-info {
+      color: #2563eb;
+    }
+
+    /* ===== Guestlist & Analytics ===== */
+    .flex-row {
+      display: flex;
+      gap: 1.5rem;
+      flex-wrap: wrap;
+      margin-top: 1.5rem;
+    }
+
+    .flex-col {
+      flex: 1 1 280px;
+    }
+
+    .stats-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+
+    .stat-card {
+      background-color: #ffffff;
+      border-radius: 0.75rem;
+      padding: 1rem 1.2rem;
+      min-width: 150px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+      font-size: 0.9rem;
+    }
+
+    .stat-label {
+      color: #6b7280;
+      margin-bottom: 0.25rem;
+    }
+
+    .stat-value {
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: #111827;
+    }
+
+    .table-wrapper {
+      margin-top: 1.5rem;
+      background-color: #ffffff;
+      border-radius: 0.75rem;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+      padding: 1.2rem;
+      overflow-x: auto;
+    }
+
+    .table-title-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.8rem;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .search-input {
+      max-width: 260px;
+      width: 100%;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    th,
+    td {
+      padding: 0.6rem 0.75rem;
+      text-align: left;
+      border-bottom: 1px solid #e5e7eb;
+    }
+
+    th {
+      background-color: #f9fafb;
+      font-weight: 600;
+      color: #374151;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 0.15rem 0.6rem;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+
+    .badge-success {
+      background-color: #dcfce7;
+      color: #166534;
+    }
+
+    .badge-muted {
+      background-color: #e5e7eb;
+      color: #4b5563;
+    }
+
+    .badge-warning {
+      background-color: #fef3c7;
+      color: #92400e;
+    }
+
+    /* ===== QR Scanner ===== */
+    #qr-reader {
+      width: 100%;
+      max-width: 360px;
+      margin-top: 1rem;
+    }
+
+    .qr-controls {
+      margin-top: 0.8rem;
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    /* Responsive tweaks */
+    @media (max-width: 768px) {
+      .navbar {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .hero-title {
+        font-size: 1.75rem;
+      }
+
+      footer {
+        font-size: 0.85rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Header -->
+  <header>
+    <div class="navbar container">
+      <div class="brand">
+        <div class="logo-wrap">
+          <!-- Simple SVG Logo -->
+          <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+            <defs>
+              <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#ffffff"/>
+                <stop offset="100%" stop-color="#bbf7d0"/>
+              </linearGradient>
+            </defs>
+            <circle cx="12" cy="12" r="10" fill="none" stroke="url(#g1)" stroke-width="1.7"/>
+            <path d="M7 13.3c1.2 1 2.4 1.5 3.6 1.5 1.3 0 2.5-.5 3.8-1.7"
+                  fill="none" stroke="#22c55e" stroke-width="1.6" stroke-linecap="round"/>
+            <path d="M9.2 11.5 11 13.2 15 9.2"
+                  fill="none" stroke="#ffffff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-name">Eventflow</span>
+          <span class="brand-tagline">Live Event Check-In Platform</span>
+        </div>
+      </div>
+      <nav class="nav-links">
+        <a data-section="home" class="active">Home</a>
+        <a data-section="checkin">Attendee Check-In</a>
+        <a data-section="checkout">Attendee Check-Out</a>
+        <a data-section="staff">Staff Dashboard</a>
+        <a data-section="guestview">Guest Status</a>
+        <a data-section="about">About</a>
+        <a data-section="contact">Contact</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="container">
+    <!-- HOME -->
+    <section id="home" class="page-root active-section">
+      <div class="hero">
+        <div class="hero-pill">
+          <span>●</span>
+          Event-ready digital arrivals
+        </div>
+        <h1 class="hero-title">Smooth, professional arrivals for every guest.</h1>
+        <p class="hero-subtitle">
+          Eventflow gives you a live, searchable guestlist, QR-based check-in and real-time analytics.
+          Guests check in with a name or booking code; your registration team sees everything instantly.
+        </p>
+        <div class="hero-actions">
+          <button class="btn btn-primary" data-section-jump="checkin">Start Attendee Check-In</button>
+          <button class="btn btn-secondary" data-section-jump="staff">Open Staff Dashboard</button>
+        </div>
+
+        <div class="hero-meta">
+          <div class="hero-meta-item">
+            <strong>Live arrival monitoring</strong>
+            Watch attendance update in real time as guests are checked in from any device.
+          </div>
+          <div class="hero-meta-item">
+            <strong>CSV guestlist import</strong>
+            Upload expected guests in seconds, track no-shows, and export the final report.
+          </div>
+          <div class="hero-meta-item">
+            <strong>QR code check-in</strong>
+            Scan QR codes at the door for fast, professional arrivals and fewer errors.
+          </div>
+        </div>
+
+        <div class="info-grid">
+          <div class="card">
+            <h3 class="card-title">Front-of-house friendly</h3>
+            <p class="card-body">
+              Built for registration desks and event teams. No training needed – clear actions and live feedback.
+            </p>
+          </div>
+          <div class="card">
+            <h3 class="card-title">Cloud ready</h3>
+            <p class="card-body">
+              Test locally with instant updates. When you’re ready, plug in Firebase and sync arrivals in real time.
+            </p>
+          </div>
+          <div class="card">
+            <h3 class="card-title">Actionable analytics</h3>
+            <p class="card-body">
+              Visualise check-ins over time with a simple line graph and key stats for post-event reporting.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CHECK-IN -->
+    <section id="checkin" class="page-root">
+      <h2 class="page-title">Attendee Check-In</h2>
+      <p class="page-body">
+        Enter your full name or booking code as it appears on your confirmation. If you're on the guestlist,
+        your status will be updated instantly. If not, you'll be added as a walk-in attendee.
+      </p>
+
+      <div class="form-shell">
+        <form id="checkin-form">
+          <div class="form-group">
+            <label for="checkin-value">Name or Booking Code</label>
+            <input
+              type="text"
+              id="checkin-value"
+              placeholder="e.g. Jane Doe or BK-1025"
+              required
+            />
+          </div>
+          <button type="submit" class="btn btn-primary">Check In</button>
+        </form>
+
+        <p id="checkin-message" class="status-message"></p>
+
+        <div class="sub-section">
+          <h3>QR Code Check-In</h3>
+          <p>
+            If you received a QR code with your invitation, staff can scan it here for instant check-in.
+          </p>
+          <div class="qr-controls">
+            <button id="start-qr" class="btn btn-ghost">Start QR Scanner</button>
+            <button id="stop-qr" class="btn btn-ghost">Stop QR Scanner</button>
+          </div>
+          <div id="qr-reader"></div>
+          <p id="qr-status" class="status-message"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- CHECK-OUT PAGE -->
+    <section id="checkout" class="page-root">
+      <h2 class="page-title">Attendee Check-Out</h2>
+      <p class="page-body">
+        Staff can check out guests by entering their name or booking code. This records the departure time
+        and updates the live guestlist and analytics.
+      </p>
+
+      <div class="form-shell">
+        <form id="checkout-form">
+          <div class="form-group">
+            <label for="checkout-value">Name or Booking Code</label>
+            <input
+              type="text"
+              id="checkout-value"
+              placeholder="e.g. Jane Doe or BK-1025"
+              required
+            />
+          </div>
+          <button type="submit" class="btn btn-primary">Check Out</button>
+        </form>
+
+        <p id="checkout-message" class="status-message"></p>
+      </div>
+    </section>
+
+    <!-- STAFF DASHBOARD -->
+    <section id="staff" class="page-root">
+      <h2 class="page-title">Staff Dashboard</h2>
+      <p class="page-body">
+        The staff dashboard includes guestlist management, CSV import/export, live analytics,
+        and check-in / check-out controls.
+      </p>
+
+      <div id="staff-protected">
+        <div class="flex-row">
+          <!-- LEFT COLUMN -->
+          <div class="flex-col">
+            <!-- CSV Upload -->
+            <div class="form-shell">
+              <h3>Upload Expected Guestlist (CSV)</h3>
+              <p style="font-size:0.9rem; color:#4b5563; margin:0.4rem 0 0.8rem;">
+                CSV format: <strong>name,email,bookingCode</strong>. Existing guests with the same
+                booking code will be updated.
+              </p>
+              <div class="form-group">
+                <input type="file" id="csv-file" accept=".csv" />
+              </div>
+              <button id="upload-csv-btn" class="btn btn-primary">Upload CSV</button>
+              <p id="csv-status" class="status-message"></p>
+            </div>
+
+            <!-- CSV Export -->
+            <div class="form-shell">
+              <h3>Export Guestlist</h3>
+              <p style="font-size:0.9rem; color:#4b5563; margin:0.4rem 0 0.8rem;">
+                Download a CSV report containing all guests, including expected, walk-ins and check-in / check-out times.
+              </p>
+              <button id="export-csv-btn" class="btn btn-secondary">Download Guestlist CSV</button>
+              <p id="export-status" class="status-message"></p>
+            </div>
+          </div>
+
+          <!-- RIGHT COLUMN: Analytics -->
+          <div class="flex-col">
+            <div class="form-shell">
+              <h3>Analytics</h3>
+              <div class="stats-row">
+                <div class="stat-card">
+                  <div class="stat-label">Total Expected</div>
+                  <div class="stat-value" id="stat-expected">0</div>
+                </div>
+                <div class="stat-card">
+                  <div class="stat-label">Checked In</div>
+                  <div class="stat-value" id="stat-checked">0</div>
+                </div>
+                <div class="stat-card">
+                  <div class="stat-label">Walk-Ins</div>
+                  <div class="stat-value" id="stat-walkins">0</div>
+                </div>
+                <div class="stat-card">
+                  <div class="stat-label">No-Shows</div>
+                  <div class="stat-value" id="stat-noshow">0</div>
+                </div>
+              </div>
+              <div style="margin-top:1.2rem;">
+                <canvas id="checkinChart" height="180"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Guestlist table -->
+        <div class="table-wrapper">
+          <div class="table-title-row">
+            <h3>Guestlist (Live)</h3>
+            <div class="form-group search-input">
+              <label for="guest-search">Quick Search</label>
+              <input type="text" id="guest-search" placeholder="Search by name or booking code..." />
+            </div>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Booking Code</th>
+                <th>Type</th>
+                <th>Status</th>
+                <th>Arrival Time</th>
+                <th>Checkout Time</th>
+              </tr>
+            </thead>
+            <tbody id="guest-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- GUEST VIEW: PUBLIC LOOKUP -->
+    <section id="guestview" class="page-root">
+      <h2 class="page-title">Guest Status Lookup</h2>
+      <p class="page-body">
+        Enter your name or booking code to view your arrival status.
+      </p>
+
+      <div class="form-shell" style="max-width:480px;">
+        <div class="form-group">
+          <label for="guest-lookup-input">Name or Booking Code</label>
+          <input type="text" id="guest-lookup-input" placeholder="e.g. Jane Doe or BK-1025" />
+        </div>
+        <button class="btn btn-primary" id="guest-lookup-btn">Search Status</button>
+        <p id="guest-lookup-status" class="status-message"></p>
+      </div>
+
+      <div id="guest-lookup-result" class="form-shell" style="margin-top:1.5rem; display:none;">
+        <h3>Guest Information</h3>
+        <p><strong>Name:</strong> <span id="gl-name"></span></p>
+        <p><strong>Booking Code:</strong> <span id="gl-code"></span></p>
+        <p><strong>Type:</strong> <span id="gl-type"></span></p>
+        <p><strong>Check-In Time:</strong> <span id="gl-checkin"></span></p>
+        <p><strong>Check-Out Time:</strong> <span id="gl-checkout"></span></p>
+        <p><strong>Status:</strong> <span id="gl-status"></span></p>
+      </div>
+    </section>
+
+    <!-- ABOUT -->
+    <section id="about" class="page-root">
+      <h2 class="page-title">About Eventflow</h2>
+      <p class="page-body">
+        Eventflow is a lightweight arrivals and registration layer for professional events. It replaces printed lists
+        and manual tick-marks with a live, digital guestlist for your front-of-house team.
+      </p>
+
+      <div class="sub-section">
+        <h3>Designed for Registration Teams</h3>
+        <p>
+          The interface focuses on what matters at the door: clear search, fast check-in, and unambiguous statuses.
+          Analytics help organisers understand attendance patterns, manage capacity and follow up with guests.
+        </p>
+      </div>
+
+      <div class="sub-section">
+        <h3>Dual Data Modes</h3>
+        <p>
+          Eventflow works locally with browser storage for testing and smaller events. When you’re ready to scale,
+          plug in Firebase and your data syncs to the cloud in real time.
+        </p>
+      </div>
+    </section>
+
+    <!-- CONTACT -->
+    <section id="contact" class="page-root">
+      <h2 class="page-title">Contact & Implementation</h2>
+      <p class="page-body">
+        To use Eventflow at your event, or to discuss a customised implementation, please get in touch or
+        send a message using the form below.
+      </p>
+
+      <div class="form-shell">
+        <div class="sub-section">
+          <h3>Eventflow Enquiries</h3>
+          <p>
+            Email: hello@eventflow.app<br />
+            Phone: +1 (555) 123-4567
+          </p>
+        </div>
+
+        <form id="contact-form" class="sub-section">
+          <div class="form-group">
+            <label for="contact-name">Name</label>
+            <input type="text" id="contact-name" required />
+          </div>
+          <div class="form-group">
+            <label for="contact-email">Email</label>
+            <input type="email" id="contact-email" required />
+          </div>
+          <div class="form-group">
+            <label for="contact-message">Message</label>
+            <textarea id="contact-message" required></textarea>
+          </div>
+          <button type="submit" class="btn btn-primary">Send Message</button>
+          <p id="contact-status" class="status-message"></p>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer>
+    © 2025 Eventflow. All rights reserved. Live Event Check-In Platform.
+  </footer>
+
+  <!-- APP + DATA LAYER (LOCAL + OPTIONAL FIREBASE) -->
+  <script type="module">
+    /* ========= Optional Firebase imports (used only if config is set) ========= */
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-app.js";
+    import {
+      getFirestore,
+      collection,
+      doc,
+      setDoc,
+      updateDoc,
+      onSnapshot,
+      query,
+      where,
+      orderBy,
+      serverTimestamp,
+      getDocs
+    } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js";
+
+    /* ========= Firebase config (leave as-is for LOCAL MODE) ========= */
+    const firebaseConfig = {
+      apiKey: "AIzaSyAPvQDcWJM5HS7oWdl2Dltw0YDy2FObd5w",
+      authDomain: "eventflow-f7453.firebaseapp.com",
+      projectId: "eventflow-f7453",
+      storageBucket: "eventflow-f7453.firebasestorage.app",
+      messagingSenderId: "523652338636",
+      appId: "1:523652338636:web:46d1d08bf947c00f610369"
+    };
+    
+    /* ========= Data layer mode: 'local' or 'firebase' ========= */
+    let dataMode = "local";  // will switch to 'firebase' if config filled & init works
+    let app = null;
+    let db = null;
+    let guestsRef = null;
+
+    /* ========= Local storage data (for local mode) ========= */
+    const LOCAL_KEY = "eventflow_guests";
+    let localGuests = [];
+
+    function generateLocalId() {
+      return "g_" + Math.random().toString(36).slice(2) + Date.now().toString(36);
+    }
+
+    function loadLocalGuests() {
+      const raw = localStorage.getItem(LOCAL_KEY);
+      if (raw) {
+        try {
+          localGuests = JSON.parse(raw);
+        } catch {
+          localGuests = [];
+        }
+      } else {
+        localGuests = [];
+      }
+    }
+
+    function saveLocalGuests() {
+      localStorage.setItem(LOCAL_KEY, JSON.stringify(localGuests));
+    }
+
+    /* ========= Timestamp utils ========= */
+    function parseTimestamp(ts) {
+      if (!ts) return null;
+      try {
+        if (typeof ts.toDate === "function") return ts.toDate();
+        if (typeof ts.seconds === "number") return new Date(ts.seconds * 1000);
+        if (typeof ts._seconds === "number") return new Date(ts._seconds * 1000);
+      } catch (e) {
+        console.warn("Failed to parse Firestore timestamp", e);
+      }
+      return null;
+    }
+
+    /* ========= SPA Navigation ========= */
+    const navLinks = document.querySelectorAll(".nav-links a");
+    const sections = document.querySelectorAll(".page-root");
+
+    function activateSection(id) {
+      sections.forEach(sec => {
+        sec.classList.toggle("active-section", sec.id === id);
+      });
+      navLinks.forEach(link => {
+        const target = link.getAttribute("data-section");
+        link.classList.toggle("active", target === id);
+      });
+      if (id) {
+        history.replaceState(null, "", "#" + id);
+      }
+    }
+
+    navLinks.forEach(link => {
+      link.addEventListener("click", () => {
+        const target = link.getAttribute("data-section");
+        if (target) activateSection(target);
+      });
+    });
+
+    document.querySelectorAll("[data-section-jump]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const target = btn.getAttribute("data-section-jump");
+        activateSection(target);
+      });
+    });
+
+    (function initSectionFromHash() {
+      const hash = location.hash.replace("#", "");
+      if (hash && document.getElementById(hash)) {
+        activateSection(hash);
+      } else {
+        activateSection("home");
+      }
+    })();
+
+    /* ========= UI references used later ========= */
+    const CHECKIN_MESSAGE = document.getElementById("checkin-message");
+    const checkinForm = document.getElementById("checkin-form");
+    const checkinInput = document.getElementById("checkin-value");
+
+    const guestTableBody = document.getElementById("guest-table-body");
+    const guestSearch = document.getElementById("guest-search");
+
+    const statExpected = document.getElementById("stat-expected");
+    const statChecked = document.getElementById("stat-checked");
+    const statWalkins = document.getElementById("stat-walkins");
+    const statNoshow = document.getElementById("stat-noshow");
+
+    const csvFileInput = document.getElementById("csv-file");
+    const uploadCsvBtn = document.getElementById("upload-csv-btn");
+    const csvStatus = document.getElementById("csv-status");
+    const exportBtn = document.getElementById("export-csv-btn");
+    const exportStatus = document.getElementById("export-status");
+
+    const guestLookupBtn = document.getElementById("guest-lookup-btn");
+    const guestLookupInput = document.getElementById("guest-lookup-input");
+    const guestLookupStatus = document.getElementById("guest-lookup-status");
+    const resultBox = document.getElementById("guest-lookup-result");
+
+    const checkoutForm = document.getElementById("checkout-form");
+    const checkoutInput = document.getElementById("checkout-value");
+    const checkoutMessage = document.getElementById("checkout-message");
+
+    /* ========= Global guests array for UI (normalized) ========= */
+    let allGuests = [];
+    let chartInstance = null;
+
+    function processGuestsUpdate(rawGuests, source) {
+      allGuests = rawGuests.map(g => {
+        let checkinDate = null;
+        let checkoutDate = null;
+
+        if (source === "firebase") {
+          checkinDate = parseTimestamp(g.checkinTime);
+          checkoutDate = parseTimestamp(g.checkoutTime);
+        } else {
+          if (g.checkinTime) checkinDate = new Date(g.checkinTime);
+          if (g.checkoutTime) checkoutDate = new Date(g.checkoutTime);
+        }
+
+        return {
+          id: g.id,
+          name: g.name || "",
+          email: g.email || "",
+          bookingCode: g.bookingCode || "",
+          expected: !!g.expected,
+          checkedIn: !!g.checkedIn,
+          checkedOut: !!g.checkedOut,
+          checkinTime: checkinDate ? checkinDate.toLocaleTimeString() : "",
+          checkoutTime: checkoutDate ? checkoutDate.toLocaleTimeString() : "",
+          checkinDateObj: checkinDate || null
+        };
+      });
+
+      renderGuestTable(guestSearch ? guestSearch.value : "");
+      updateStatsAndChart();
+    }
+
+    /* ========= Guest table rendering ========= */
+    function renderGuestTable(filterText = "") {
+      if (!guestTableBody) return;
+      const term = (filterText || "").toLowerCase();
+      guestTableBody.innerHTML = "";
+
+      if (!allGuests.length) {
+        const row = document.createElement("tr");
+        const cell = document.createElement("td");
+        cell.colSpan = 6;
+        cell.textContent = "No guests found yet. Add guests or check someone in.";
+        cell.style.color = "#6b7280";
+        row.appendChild(cell);
+        guestTableBody.appendChild(row);
+        return;
+      }
+
+      allGuests
+        .filter(g => {
+          const val = (g.name + " " + g.bookingCode).toLowerCase();
+          return val.includes(term);
+        })
+        .sort((a, b) => (a.name || "").localeCompare(b.name || ""))
+        .forEach(g => {
+          const row = document.createElement("tr");
+
+          const nameCell = document.createElement("td");
+          nameCell.textContent = g.name || "(Unnamed)";
+
+          const codeCell = document.createElement("td");
+          codeCell.textContent = g.bookingCode || "—";
+
+          const typeCell = document.createElement("td");
+          const typeBadge = document.createElement("span");
+          typeBadge.className = "badge " + (g.expected ? "badge-muted" : "badge-warning");
+          typeBadge.textContent = g.expected ? "Expected" : "Walk-In";
+          typeCell.appendChild(typeBadge);
+
+          const statusCell = document.createElement("td");
+          if (g.checkedIn && !g.checkedOut) {
+            statusCell.innerHTML = `
+              <span class="badge badge-success">Checked In</span>
+              <button class="btn btn-ghost" data-checkout="${g.id}" style="margin-left:8px;">Check Out</button>
+            `;
+          } else if (g.checkedOut) {
+            statusCell.innerHTML = `<span class="badge badge-muted">Checked Out</span>`;
+          } else {
+            statusCell.innerHTML = `<span class="badge badge-muted">Not Checked In</span>`;
+          }
+
+          const timeCell = document.createElement("td");
+          timeCell.textContent = g.checkinTime || "—";
+
+          const checkoutCell = document.createElement("td");
+          checkoutCell.textContent = g.checkoutTime || "—";
+
+          row.appendChild(nameCell);
+          row.appendChild(codeCell);
+          row.appendChild(typeCell);
+          row.appendChild(statusCell);
+          row.appendChild(timeCell);
+          row.appendChild(checkoutCell);
+          guestTableBody.appendChild(row);
+        });
+    }
+
+    function updateStatsAndChart() {
+      const totalExpected = allGuests.filter(g => g.expected).length;
+      const totalChecked = allGuests.filter(g => g.checkedIn).length;
+      const totalWalkins = allGuests.filter(g => !g.expected).length;
+      const noShows = totalExpected - allGuests.filter(g => g.expected && g.checkedIn).length;
+
+      statExpected.textContent = totalExpected;
+      statChecked.textContent = totalChecked;
+      statWalkins.textContent = totalWalkins;
+      statNoshow.textContent = noShows < 0 ? 0 : noShows;
+
+      const hourlyCounts = new Array(24).fill(0);
+      allGuests.forEach(g => {
+        if (g.checkedIn && g.checkinDateObj) {
+          const h = g.checkinDateObj.getHours();
+          hourlyCounts[h] += 1;
+        }
+      });
+
+      const labels = hourlyCounts.map((_, i) => i + ":00");
+      const ctx = document.getElementById("checkinChart").getContext("2d");
+
+      if (!chartInstance) {
+        chartInstance = new Chart(ctx, {
+          type: "line",
+          data: {
+            labels,
+            datasets: [
+              {
+                label: "Check-ins per hour",
+                data: hourlyCounts,
+                borderWidth: 2,
+                fill: false
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            scales: {
+              y: {
+                beginAtZero: true,
+                ticks: { precision: 0 }
+              }
+            }
+          }
+        });
+      } else {
+        chartInstance.data.labels = labels;
+        chartInstance.data.datasets[0].data = hourlyCounts;
+        chartInstance.update();
+      }
+    }
+
+    if (guestSearch) {
+      guestSearch.addEventListener("input", function () {
+        renderGuestTable(this.value);
+      });
+    }
+
+    /* ========= LOCAL MODE OPERATIONS ========= */
+    function localFindGuest(value) {
+      return (
+        localGuests.find(
+          g => g.bookingCode === value || g.name === value
+        ) || null
+      );
+    }
+
+    async function localCheckIn(value) {
+      const nowIso = new Date().toISOString();
+      let g = localFindGuest(value);
+      if (g) {
+        g.checkedIn = true;
+        g.checkedOut = false;
+        g.checkinTime = nowIso;
+      } else {
+        g = {
+          id: generateLocalId(),
+          name: value,
+          email: "",
+          bookingCode: "",
+          expected: false,
+          checkedIn: true,
+          checkedOut: false,
+          checkinTime: nowIso,
+          checkoutTime: null,
+          createdAt: nowIso
+        };
+        localGuests.push(g);
+      }
+      saveLocalGuests();
+      processGuestsUpdate(localGuests, "local");
+      return g;
+    }
+
+    async function localCheckout(id) {
+      const idx = localGuests.findIndex(g => g.id === id);
+      if (idx === -1) return;
+      const nowIso = new Date().toISOString();
+      localGuests[idx].checkedOut = true;
+      localGuests[idx].checkoutTime = nowIso;
+      saveLocalGuests();
+      processGuestsUpdate(localGuests, "local");
+    }
+
+    async function localImportGuests(rows) {
+      rows.forEach(row => {
+        let g = null;
+        if (row.bookingCode) {
+          g = localGuests.find(x => x.bookingCode === row.bookingCode);
+        }
+        if (!g && row.name) {
+          g = localGuests.find(x => x.name === row.name);
+        }
+        if (g) {
+          g.name = row.name || g.name;
+          g.email = row.email || g.email;
+          g.bookingCode = row.bookingCode || g.bookingCode;
+          g.expected = true;
+        } else {
+          localGuests.push({
+            id: generateLocalId(),
+            name: row.name || "",
+            email: row.email || "",
+            bookingCode: row.bookingCode || "",
+            expected: true,
+            checkedIn: false,
+            checkedOut: false,
+            checkinTime: null,
+            checkoutTime: null,
+            createdAt: new Date().toISOString()
+          });
+        }
+      });
+      saveLocalGuests();
+      processGuestsUpdate(localGuests, "local");
+    }
+
+    /* ========= FIREBASE MODE OPERATIONS ========= */
+    async function firebaseFindGuestByValue(value) {
+      let matchedDoc = null;
+      const qCode = query(guestsRef, where("bookingCode", "==", value));
+      const snapCode = await getDocs(qCode);
+      if (!snapCode.empty) {
+        const d = snapCode.docs[0];
+        matchedDoc = { id: d.id, data: d.data() };
+      }
+      if (!matchedDoc) {
+        const qName = query(guestsRef, where("name", "==", value));
+        const snapName = await getDocs(qName);
+        if (!snapName.empty) {
+          const d = snapName.docs[0];
+          matchedDoc = { id: d.id, data: d.data() };
+        }
+      }
+      return matchedDoc;
+    }
+
+    async function firebaseCheckIn(value) {
+      const matched = await firebaseFindGuestByValue(value);
+      if (matched) {
+        const ref = doc(db, "guests", matched.id);
+        await updateDoc(ref, {
+          checkedIn: true,
+          checkedOut: false,
+          checkinTime: serverTimestamp()
+        });
+        return { found: true, name: matched.data.name || value, created: false };
+      } else {
+        const newId =
+          (crypto.randomUUID && crypto.randomUUID()) ||
+          String(Date.now());
+        const ref = doc(db, "guests", newId);
+        await setDoc(ref, {
+          name: value,
+          email: "",
+          bookingCode: "",
+          expected: false,
+          checkedIn: true,
+          checkedOut: false,
+          checkinTime: serverTimestamp(),
+          checkoutTime: null,
+          createdAt: serverTimestamp()
+        });
+        return { found: false, name: value, created: true };
+      }
+    }
+
+    async function firebaseCheckout(id) {
+      const ref = doc(db, "guests", id);
+      await updateDoc(ref, {
+        checkedOut: true,
+        checkoutTime: serverTimestamp()
+      });
+    }
+
+    async function firebaseImportGuests(rows) {
+      const promises = rows.map(row => {
+        const docId =
+          row.bookingCode && row.bookingCode.length
+            ? row.bookingCode
+            : (row.name || "") + "_" + Math.random().toString(36).slice(2, 8);
+        const ref = doc(db, "guests", docId);
+        return setDoc(
+          ref,
+          {
+            name: row.name || "",
+            email: row.email || "",
+            bookingCode: row.bookingCode || "",
+            expected: true,
+            updatedAt: serverTimestamp()
+          },
+          { merge: true }
+        );
+      });
+      await Promise.all(promises);
+    }
+
+    /* ========= CHECK-IN HANDLER ========= */
+    async function handleCheckIn(rawValue) {
+      const value = (rawValue || "").trim();
+      if (!value) {
+        CHECKIN_MESSAGE.textContent = "Please enter your name or booking code.";
+        CHECKIN_MESSAGE.className = "status-message status-error";
+        return;
+      }
+
+      CHECKIN_MESSAGE.textContent = "Processing check-in…";
+      CHECKIN_MESSAGE.className = "status-message status-info";
+
+      try {
+        if (dataMode === "firebase") {
+          const result = await firebaseCheckIn(value);
+          CHECKIN_MESSAGE.textContent = `Welcome, ${result.name}. You are now checked in.`;
+          CHECKIN_MESSAGE.className = "status-message status-success";
+        } else {
+          const g = await localCheckIn(value);
+          CHECKIN_MESSAGE.textContent = `Welcome, ${g.name || value}. You are now checked in. (Local mode)`;
+          CHECKIN_MESSAGE.className = "status-message status-success";
+        }
+      } catch (err) {
+        console.error(err);
+        CHECKIN_MESSAGE.textContent = "Something went wrong while checking in. Please try again.";
+        CHECKIN_MESSAGE.className = "status-message status-error";
+      }
+    }
+
+    if (checkinForm) {
+      checkinForm.addEventListener("submit", e => {
+        e.preventDefault();
+        handleCheckIn(checkinInput.value);
+        checkinInput.value = "";
+        checkinInput.focus();
+      });
+    }
+
+    /* ========= CHECK-OUT PAGE HANDLER ========= */
+    async function handleManualCheckout(rawValue) {
+      const value = (rawValue || "").trim();
+      if (!value) {
+        checkoutMessage.textContent = "Please enter a name or booking code.";
+        checkoutMessage.className = "status-message status-error";
+        return;
+      }
+
+      checkoutMessage.textContent = "Processing check-out…";
+      checkoutMessage.className = "status-message status-info";
+
+      try {
+        if (dataMode === "firebase") {
+          const found = await firebaseFindGuestByValue(value);
+          if (!found) {
+            checkoutMessage.textContent = "Guest not found.";
+            checkoutMessage.className = "status-message status-error";
+            return;
+          }
+          await firebaseCheckout(found.id);
+          checkoutMessage.textContent = `✔ ${found.data.name || value} has been checked out.`;
+          checkoutMessage.className = "status-message status-success";
+        } else {
+          const guest = localFindGuest(value);
+          if (!guest) {
+            checkoutMessage.textContent = "Guest not found.";
+            checkoutMessage.className = "status-message status-error";
+            return;
+          }
+          await localCheckout(guest.id);
+          checkoutMessage.textContent = `✔ ${guest.name || value} has been checked out. (Local mode)`;
+          checkoutMessage.className = "status-message status-success";
+        }
+
+        checkoutInput.value = "";
+        checkoutInput.focus();
+      } catch (err) {
+        console.error(err);
+        checkoutMessage.textContent = "Error checking out guest.";
+        checkoutMessage.className = "status-message status-error";
+      }
+    }
+
+    if (checkoutForm) {
+      checkoutForm.addEventListener("submit", e => {
+        e.preventDefault();
+        handleManualCheckout(checkoutInput.value);
+      });
+    }
+
+    /* ========= QR Code scanning ========= */
+    let qrScanner = null;
+    const qrStatus = document.getElementById("qr-status");
+    const qrReaderDivId = "qr-reader";
+
+    async function startQrScanner() {
+      if (qrScanner) return;
+      try {
+        qrStatus.textContent = "Starting camera…";
+        qrStatus.className = "status-message status-info";
+
+        qrScanner = new Html5Qrcode(qrReaderDivId);
+        await qrScanner.start(
+          { facingMode: "environment" },
+          { fps: 10, qrbox: 200 },
+          decodedText => {
+            qrStatus.textContent = "QR detected: " + decodedText;
+            qrStatus.className = "status-message status-success";
+            handleCheckIn(decodedText);
+          },
+          () => {}
+        );
+      } catch (err) {
+        console.error(err);
+        qrStatus.textContent =
+          "Unable to start QR scanner. Please check camera permissions and HTTPS.";
+        qrStatus.className = "status-message status-error";
+      }
+    }
+
+    async function stopQrScanner() {
+      if (qrScanner) {
+        await qrScanner.stop();
+        await qrScanner.clear();
+        qrScanner = null;
+        qrStatus.textContent = "QR scanner stopped.";
+        qrStatus.className = "status-message status-info";
+      }
+    }
+
+    document.getElementById("start-qr").addEventListener("click", startQrScanner);
+    document.getElementById("stop-qr").addEventListener("click", stopQrScanner);
+
+    /* ========= Staff CHECK-OUT via table button ========= */
+    document.addEventListener("click", async function (e) {
+      if (e.target.matches("[data-checkout]")) {
+        const guestId = e.target.getAttribute("data-checkout");
+        try {
+          if (dataMode === "firebase") {
+            await firebaseCheckout(guestId);
+          } else {
+            await localCheckout(guestId);
+          }
+          alert("Guest checked out successfully.");
+        } catch (err) {
+          console.error(err);
+          alert("Failed to check out guest.");
+        }
+      }
+    });
+
+    /* ========= CSV parsing & upload ========= */
+    function parseCsv(text) {
+      const lines = text.split(/\r?\n/).filter(line => line.trim() !== "");
+      if (!lines.length) return [];
+
+      const header = lines[0].split(",").map(h => h.trim().toLowerCase());
+      const nameIdx = header.indexOf("name");
+      const emailIdx = header.indexOf("email");
+      const codeIdx = header.indexOf("bookingcode");
+
+      const rows = [];
+      for (let i = 1; i < lines.length; i++) {
+        const parts = lines[i].split(",");
+        if (!parts.length) continue;
+        const name = (parts[nameIdx] || "").trim();
+        const email = (parts[emailIdx] || "").trim();
+        const code = (parts[codeIdx] || "").trim();
+        if (!name && !code) continue;
+        rows.push({ name, email, bookingCode: code });
+      }
+      return rows;
+    }
+
+    if (uploadCsvBtn) {
+      uploadCsvBtn.addEventListener("click", () => {
+        if (!csvFileInput.files.length) {
+          csvStatus.textContent = "Please choose a CSV file first.";
+          csvStatus.className = "status-message status-error";
+          return;
+        }
+
+        const file = csvFileInput.files[0];
+        const reader = new FileReader();
+        reader.onload = async e => {
+          try {
+            const text = e.target.result;
+            const rows = parseCsv(text);
+            if (!rows.length) {
+              csvStatus.textContent = "No valid rows found in CSV.";
+              csvStatus.className = "status-message status-error";
+              return;
+            }
+
+            csvStatus.textContent = "Uploading guestlist…";
+            csvStatus.className = "status-message status-info";
+
+            if (dataMode === "firebase") {
+              await firebaseImportGuests(rows);
+            } else {
+              await localImportGuests(rows);
+            }
+
+            csvStatus.textContent = `Uploaded ${rows.length} guest(s) successfully.`;
+            csvStatus.className = "status-message status-success";
+            csvFileInput.value = "";
+          } catch (err) {
+            console.error(err);
+            csvStatus.textContent = "Failed to upload CSV. Please check the format and try again.";
+            csvStatus.className = "status-message status-error";
+          }
+        };
+        reader.readAsText(file);
+      });
+    }
+
+    /* ========= CSV Export ========= */
+    function exportGuestsToCsv() {
+      if (!allGuests.length) {
+        exportStatus.textContent = "No guest data to export.";
+        exportStatus.className = "status-message status-error";
+        return;
+      }
+
+      const header = [
+        "name",
+        "email",
+        "bookingCode",
+        "expected",
+        "checkedIn",
+        "checkedOut",
+        "checkinTime",
+        "checkoutTime"
+      ];
+      const rows = allGuests.map(g => [
+        `"${(g.name || "").replace(/"/g, '""')}"`,
+        `"${(g.email || "").replace(/"/g, '""')}"`,
+        `"${(g.bookingCode || "").replace(/"/g, '""')}"`,
+        g.expected ? "true" : "false",
+        g.checkedIn ? "true" : "false",
+        g.checkedOut ? "true" : "false",
+        g.checkinTime || "",
+        g.checkoutTime || ""
+      ]);
+
+      const csvContent = [header.join(","), ...rows.map(r => r.join(","))].join("\n");
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "eventflow-guestlist.csv";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      exportStatus.textContent = "Guestlist CSV downloaded.";
+      exportStatus.className = "status-message status-success";
+    }
+
+    if (exportBtn) {
+      exportBtn.addEventListener("click", exportGuestsToCsv);
+    }
+
+    /* ========= Guest Status Lookup ========= */
+    async function handleGuestLookup() {
+      const value = (guestLookupInput.value || "").trim();
+      if (!value) return;
+
+      guestLookupStatus.textContent = "Searching...";
+      guestLookupStatus.className = "status-message status-info";
+
+      let guestData = null;
+      let checkinDate = null;
+      let checkoutDate = null;
+
+      if (dataMode === "firebase") {
+        const found = await firebaseFindGuestByValue(value);
+        if (!found) {
+          guestLookupStatus.textContent = "No matching guest found.";
+          guestLookupStatus.className = "status-message status-error";
+          resultBox.style.display = "none";
+          return;
+        }
+        const d = found.data;
+        guestData = d;
+        checkinDate = parseTimestamp(d.checkinTime);
+        checkoutDate = parseTimestamp(d.checkoutTime);
+      } else {
+        const g = localFindGuest(value);
+        if (!g) {
+          guestLookupStatus.textContent = "No matching guest found.";
+          guestLookupStatus.className = "status-message status-error";
+          resultBox.style.display = "none";
+          return;
+        }
+        guestData = g;
+        checkinDate = g.checkinTime ? new Date(g.checkinTime) : null;
+        checkoutDate = g.checkoutTime ? new Date(g.checkoutTime) : null;
+      }
+
+      document.getElementById("gl-name").textContent = guestData.name || "—";
+      document.getElementById("gl-code").textContent = guestData.bookingCode || "—";
+      document.getElementById("gl-type").textContent = guestData.expected ? "Expected" : "Walk-In";
+
+      document.getElementById("gl-checkin").textContent =
+        checkinDate ? checkinDate.toLocaleString() : "—";
+      document.getElementById("gl-checkout").textContent =
+        checkoutDate ? checkoutDate.toLocaleString() : "—";
+
+      let statusText = "Not Arrived";
+      if (guestData.checkedOut) statusText = "Checked Out";
+      else if (guestData.checkedIn) statusText = "Checked In";
+
+      document.getElementById("gl-status").textContent = statusText;
+
+      resultBox.style.display = "block";
+      guestLookupStatus.textContent = "";
+    }
+
+    if (guestLookupBtn) {
+      guestLookupBtn.addEventListener("click", handleGuestLookup);
+    }
+
+    /* ========= Contact form (demo only) ========= */
+    const contactForm = document.getElementById("contact-form");
+    const contactStatus = document.getElementById("contact-status");
+
+    if (contactForm) {
+      contactForm.addEventListener("submit", e => {
+        e.preventDefault();
+        contactStatus.textContent =
+          "Thank you for your message. The Eventflow team will be in touch shortly.";
+        contactStatus.className = "status-message status-success";
+        contactForm.reset();
+      });
+    }
+
+    /* ========= Data layer initialization (decide local vs Firebase) ========= */
+    function initDataLayer() {
+      if (!firebaseConfig.apiKey || firebaseConfig.apiKey === "YOUR_API_KEY") {
+        console.log("Eventflow running in LOCAL mode (no Firebase config).");
+        dataMode = "local";
+        loadLocalGuests();
+        processGuestsUpdate(localGuests, "local");
+        return;
+      }
+
+      try {
+        app = initializeApp(firebaseConfig);
+        db = getFirestore(app);
+        guestsRef = collection(db, "guests");
+        dataMode = "firebase";
+        console.log("Eventflow running in FIREBASE mode.");
+
+        const guestsQuery = query(guestsRef, orderBy("name"));
+        onSnapshot(guestsQuery, snapshot => {
+          const rawGuests = snapshot.docs.map(docSnap => ({
+            id: docSnap.id,
+            ...docSnap.data()
+          }));
+          processGuestsUpdate(rawGuests, "firebase");
+        });
+      } catch (e) {
+        console.warn("Firebase init failed, falling back to LOCAL mode:", e);
+        dataMode = "local";
+        loadLocalGuests();
+        processGuestsUpdate(localGuests, "local");
+      }
+    }
+
+    initDataLayer();
+  </script>
+</body>
+</html>
